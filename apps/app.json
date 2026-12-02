@@ -1,0 +1,9 @@
+{
+  "name": "Daily Tasks",
+  "file": "DailyTasks",
+  "id": "io.github.nitesh123nits.dailytasks",
+  "url": "https://nitesh123-nits.github.io/DailytaskApp/",
+  "scope": "https://nitesh123-nits.github.io/DailytaskApp/",
+  "background": "#F8FAFC",
+  "theme": "#4F46E5"
+}
