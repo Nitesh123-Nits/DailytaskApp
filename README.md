@@ -8,6 +8,9 @@ on your device.
 
 ## Features
 - Month calendar with a dot per day (green = all done, amber = pending); swipe to change month; tap the month name to jump to any date or year
+- **Week / Month toggle**: collapse the calendar to the selected week so the task list gets the screen; the whole page scrolls and the day header stays pinned on top
+- A newly added or edited task scrolls into view and flashes, so it never lands off-screen
+- **Reminders** (🔔 next to the date, or ⋮ > Reminders): a nudge every 1/2/3/4 hours between chosen times listing today's pending tasks (high priority first; stays quiet once everything is done), plus an optional alert at each task's time. Tap a reminder to open that day
 - Tasks per date with notes, optional time, and priority (Low / Medium / High, colour-coded)
 - Tick-box for done / not done; done items sink to the bottom, strike-through
 - Repeating tasks: daily, weekdays, weekly, monthly. They extend automatically; delete one day or "this and all future days"
@@ -25,6 +28,11 @@ on your device.
 3. Open it from the new icon. Installing lets Chrome mark the data as persistent so it isn't auto-cleared.
 
 Clearing site data or uninstalling erases the data, so use **⋮ > Save backup file** now and then.
+
+## Reminders: app vs browser
+- **Android app** (see `apps/README.md`, download from Releases): reminders are real phone alarms. They arrive with the app closed and after a reboot. They cover the next 7 days and are rebuilt each time you open the app or change a task, so open it at least once a week.
+- **Chrome / installed PWA**: Chrome can't wake a closed web page every 2 hours, so reminders arrive only while the app is open (plus occasional background checks Chrome decides on). Use the Android app for dependable reminders.
+- Some phones (Xiaomi, Oppo, Vivo, Samsung) delay alarms to save battery. If reminders come late, set Daily Tasks to *Unrestricted* in Settings > Apps > Daily Tasks > Battery.
 
 ## Deploy (GitHub Pages)
 Repo **Settings > Pages > Build and deployment > Source: GitHub Actions**. Every push to `main`

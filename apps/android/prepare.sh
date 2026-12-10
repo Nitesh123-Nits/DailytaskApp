@@ -31,6 +31,15 @@ XML
 done
 rm -f "$RES/values/ic_launcher_background.xml"
 
+# --- notification (status bar) icon: white tick in a ring on transparent ------------
+for spec in mdpi:24 hdpi:36 xhdpi:48 xxhdpi:72 xxxhdpi:96; do
+  IFS=: read -r d S <<<"$spec"
+  mkdir -p "$RES/drawable-$d"
+  convert -size 96x96 xc:none -stroke white -fill none -strokewidth 9 \
+    -draw "circle 48,48 48,8" -draw "polyline 28,50 43,64 69,34" \
+    -resize "${S}x${S}" "$RES/drawable-$d/ic_stat_task.png"
+done
+
 # --- splash screens: app background colour with the icon in the middle --------
 find "$RES" -name 'splash.png' | while read -r s; do
   W=$(identify -format '%w' "$s"); H=$(identify -format '%h' "$s")
