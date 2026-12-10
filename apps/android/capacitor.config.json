@@ -1,0 +1,20 @@
+{
+  "appId": "io.github.nitesh123nits.dailytasks",
+  "appName": "Daily Tasks",
+  "webDir": "www",
+  "backgroundColor": "#F8FAFC",
+  "server": {
+    "url": "https://nitesh123-nits.github.io/DailytaskApp/",
+    "errorPath": "offline.html",
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_task",
+      "iconColor": "#4F46E5"
+    }
+  }
+}
