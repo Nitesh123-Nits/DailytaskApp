@@ -40,6 +40,15 @@ for spec in mdpi:24 hdpi:36 xhdpi:48 xxhdpi:72 xxxhdpi:96; do
     -resize "${S}x${S}" "$RES/drawable-$d/ic_stat_task.png"
 done
 
+# --- auto-save folder: Documents/Daily Tasks (Capacitor Filesystem) ----------------
+# Android 11+ lets the app write files it created to the public Documents folder with no permission.
+# Android 10 and older need the storage permission plus the legacy flag.
+M=android/app/src/main/AndroidManifest.xml
+if ! grep -q 'WRITE_EXTERNAL_STORAGE' "$M"; then
+  sed -i 's|<application|<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>\n    <application android:requestLegacyExternalStorage="true"|' "$M"
+fi
+grep -q 'WRITE_EXTERNAL_STORAGE' "$M" || { echo "manifest patch failed"; exit 1; }
+
 # --- splash screens: app background colour with the icon in the middle --------
 find "$RES" -name 'splash.png' | while read -r s; do
   W=$(identify -format '%w' "$s"); H=$(identify -format '%h' "$s")

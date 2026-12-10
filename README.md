@@ -19,6 +19,7 @@ on your device.
 - History: every task grouped by day, search text/notes, filter Done / Pending
 - Stats: streak, best streak, monthly completion, last 7 days, 12-week heatmap
 - Light / dark / auto theme
+- **Auto-save folder** (⋮ > Auto-save folder): every change is saved to a “Daily Tasks” folder. On the Android app it is `Documents/Daily Tasks/daily-tasks-backup.json` on the phone, visible in the Files app. On Chrome or Edge on a computer, pick a folder once and it is saved there
 - Backup: save to Downloads, share to Drive/WhatsApp, restore from file; reminder when a backup is overdue
 - Installable, offline, home-screen shortcut "Add task"
 

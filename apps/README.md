@@ -17,6 +17,7 @@ Installable apps for **Daily Tasks**, built automatically by GitHub Actions (`.g
 - Both apps open the live site **https://nitesh123-nits.github.io/DailytaskApp/** in their own full-screen window, so every website update reaches them automatically. No rebuild needed.
 - The site's service worker keeps working inside the apps, so pages you've opened work offline. If the very first launch has no internet, a retry screen is shown.
 - The Android app adds native **reminders** (Capacitor Local Notifications): the web page hands its reminder schedule to Android, so nudges and task-time alerts fire even when the app is closed. Notification permission is asked when you first turn reminders on.
+- **Auto-save folder**: the app keeps `Documents/Daily Tasks/daily-tasks-backup.json` up to date after every change (on by default; turn off under ⋮ > Auto-save folder). Open the Files app > Documents > Daily Tasks to see it. On Android 10 and older the app asks for storage permission the first time it saves.
 - Links to other websites open in the phone's/PC's normal browser.
 - Android uses Capacitor, generated fresh on every build from `apps/android`; Windows uses Electron.
 - App data (progress, settings, saved items) lives inside each app. It is **separate from the browser/PWA copy**, so data saved in Chrome doesn't appear in the app automatically.

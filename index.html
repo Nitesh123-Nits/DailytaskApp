@@ -322,6 +322,11 @@ header .btn{padding:7px 7px;margin-left:2px;font-size:12px}
     <button type="button" data-t="dark">Dark</button>
   </div>
   <button class="btn menuitem" id="mRem">&#128276; Reminders</button>
+  <div class="lbl" style="margin-top:12px">AUTO-SAVE FOLDER</div>
+  <label class="toggle"><span><b>Save every change</b><small>Keeps a current copy in a “Daily Tasks” folder</small></span><input type="checkbox" class="sw" id="asOn"></label>
+  <div class="hint" id="asInfo"></div>
+  <button class="btn menuitem" id="asPick">Choose folder…</button>
+  <button class="btn menuitem" id="asNow">Save now</button>
   <div class="hint" id="storageInfo"></div>
   <button class="btn menuitem" id="mExport">Save backup file (to Downloads)</button>
   <button class="btn menuitem" id="mShare">Share backup (Drive, WhatsApp, email...)</button>
@@ -422,9 +427,9 @@ function openDb() {
 }
 const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const store = (mode = 'readonly') => db.transaction('tasks', mode).objectStore('tasks');
-const addTask = t => req(store('readwrite').add(t));
-const putTask = t => req(store('readwrite').put(t));
-const delTask = id => req(store('readwrite').delete(id));
+const addTask = async t => { const id = await req(store('readwrite').add(t)); scheduleAutoSave(); return id; };
+const putTask = async t => { const id = await req(store('readwrite').put(t)); scheduleAutoSave(); return id; };
+const delTask = async id => { await req(store('readwrite').delete(id)); scheduleAutoSave(); };
 const allTasks = () => req(store().getAll());
 const range = (a, b) => req(store().index('date').getAll(IDBKeyRange.bound(a, b)));
 const prioOf = t => t.priority || 0;
@@ -1044,7 +1049,7 @@ $('fileIn').onchange = async () => {
     toast(`Restored ${added} tasks`); $('menuDlg').close(); render();
   } catch (e) { toast('Import failed: ' + e.message); }
 };
-$('btnMenu').onclick = () => { storageInfo(); $('menuDlg').showModal(); };
+$('btnMenu').onclick = () => { storageInfo(); paintAuto(); $('menuDlg').showModal(); };
 $('mClose').onclick = () => $('menuDlg').close();
 
 async function updateBanner() {
@@ -1267,6 +1272,86 @@ document.addEventListener('visibilitychange', () => {
   webTick();
 });
 
+/* ---------- auto-save to a named folder ----------
+ * Android app: writes Documents/Daily Tasks/daily-tasks-backup.json on the phone (Capacitor Filesystem),
+ * which is visible in the Files app. Desktop Chrome/Edge: writes into a folder the user picks once
+ * (File System Access API; the handle is kept in IndexedDB). Android Chrome can't write to a chosen
+ * folder, so there the manual Save backup file / Share options remain. */
+const FS_NAME = 'Daily Tasks', FS_FILE = 'daily-tasks-backup.json';
+const FSP = inNativeShell && Cap.isPluginAvailable && Cap.isPluginAvailable('Filesystem') ? Cap.Plugins.Filesystem : null;
+const canPickFolder = !inNativeShell && typeof window.showDirectoryPicker === 'function';
+let autoTimer = null, autoBusy = false, autoAgain = false, autoNeedsTap = false;
+
+function scheduleAutoSave() { clearTimeout(autoTimer); autoTimer = setTimeout(() => autoSaveNow(false), 2500); }
+// Auto-save is on by default in the Android app (it has a folder to write to), off until a folder is chosen in the browser.
+async function autoOn() { const c = await getMeta('autoSave'); return c === undefined ? !!FSP : !!c.on; }
+
+async function autoSaveNow(manual) {
+  if (autoBusy) { autoAgain = true; return; }
+  autoBusy = true;
+  try {
+    if (!manual && !(await autoOn())) return;
+    const text = await (await backupBlob()).text();
+    let where;
+    if (FSP) {
+      try { await FSP.requestPermissions(); } catch (e) { /* older WebView: write attempt will report it */ }
+      await FSP.writeFile({ path: `${FS_NAME}/${FS_FILE}`, data: text, directory: 'DOCUMENTS', encoding: 'utf8', recursive: true });
+      where = `Documents/${FS_NAME}`;
+    } else {
+      const dir = await getMeta('saveDir');
+      if (!dir) { if (manual) toast('Choose a folder first'); return; }
+      if ((await dir.queryPermission({ mode: 'readwrite' })) !== 'granted') {
+        // Background saves can't show the permission prompt; the next tap on "Save now" does.
+        if (!manual) { autoNeedsTap = true; return; }
+        if ((await dir.requestPermission({ mode: 'readwrite' })) !== 'granted') { toast('Folder access not allowed'); return; }
+      }
+      const fh = await dir.getFileHandle(FS_FILE, { create: true });
+      const w = await fh.createWritable(); await w.write(text); await w.close();
+      where = `“${dir.name}”`;
+    }
+    autoNeedsTap = false;
+    await setMeta('autoSaveAt', Date.now());
+    if (manual) toast(`Saved to ${where}`);
+  } catch (e) {
+    console.error('auto-save', e);
+    if (manual) toast('Save failed: ' + e.message);
+  } finally {
+    autoBusy = false;
+    if (autoAgain) { autoAgain = false; scheduleAutoSave(); }
+    paintAuto();
+  }
+}
+
+async function paintAuto() {
+  const on = await autoOn(), at = await getMeta('autoSaveAt'), dir = FSP ? null : await getMeta('saveDir');
+  $('asOn').checked = on;
+  $('asPick').style.display = canPickFolder ? '' : 'none';
+  $('asNow').style.display = FSP || dir ? '' : 'none';
+  let t;
+  if (FSP) t = `Saves every change to Documents/${FS_NAME}/${FS_FILE} on this phone (open it from the Files app).`;
+  else if (dir) t = `Saves every change to the “${dir.name}” folder on this computer.` + (autoNeedsTap ? ' Tap Save now once to re-allow folder access.' : '');
+  else if (canPickFolder) t = `Choose a folder once; every change is then saved to a “${FS_NAME}” folder inside it.`;
+  else t = 'Automatic folder save needs the Android app or Chrome on a computer. Use Save backup file here.';
+  if (at) t += ` Last saved ${new Date(at).toLocaleString()}.`;
+  $('asInfo').textContent = t;
+}
+$('asOn').onchange = async () => {
+  const on = $('asOn').checked;
+  await setMeta('autoSave', { on });
+  if (on) await autoSaveNow(true);
+  paintAuto();
+};
+$('asPick').onclick = async () => {
+  try {
+    const parent = await window.showDirectoryPicker({ mode: 'readwrite', id: 'daily-tasks' });
+    await setMeta('saveDir', await parent.getDirectoryHandle(FS_NAME, { create: true }));
+    await setMeta('autoSave', { on: true });
+    await autoSaveNow(true);
+  } catch (e) { if (e.name !== 'AbortError') toast('Could not use that folder'); }
+  paintAuto();
+};
+$('asNow').onclick = () => autoSaveNow(true);
+
 /* ---------- start ---------- */
 (async function init() {
   db = await openDb();
@@ -1279,6 +1364,7 @@ document.addEventListener('visibilitychange', () => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(qs.get('date') || '')) gotoDate(qs.get('date'));
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => { if (rcfg.on) registerPeriodicSync(); }).catch(() => {});
   paintRem();
+  scheduleAutoSave();
   if (LN && remindersWanted()) askPermission().catch(() => {}); // creates the channel on first run of a new APK
 })();
 </script>
